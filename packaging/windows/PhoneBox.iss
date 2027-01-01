@@ -1,9 +1,9 @@
 ; PhoneBox for Windows: a per-user installer (no administrator needed) built by tools/make-windows-installer.ps1.
 ;
-; It installs into %LOCALAPPDATA%\PhoneBox\app, the folder the agent's own updater and scripts\install.ps1 use
+; It installs into %LOCALAPPDATA%\PhoneBox Clone\app, the folder the agent's own updater and scripts\install.ps1 use
 ; (AppPaths.InstallDir), so a copy installed here updates itself from the GitHub release like any other install. The folder
 ; is fixed on purpose (no folder page): the updater only replaces an agent that runs from it.
-; Settings (%APPDATA%\PhoneBox) and the log are kept when PhoneBox is uninstalled, as scripts\uninstall.ps1 does without -Purge.
+; Settings (%APPDATA%\PhoneBox Clone) and the log are kept when PhoneBox is uninstalled, as scripts\uninstall.ps1 does without -Purge.
 ;
 ; Needs Inno Setup 6.3 or later (ArchitecturesAllowed=x64compatible). Defines passed with /D:
 ;   AppVersion     the release version, e.g. 0.9.28
@@ -30,15 +30,15 @@
 
 [Setup]
 ; never change: it is how a later installer recognises (and upgrades) this one
-AppId={{F4854D0A-0000-4AB6-A333-D4E0280DCB74}
-AppName=PhoneBox
+AppId={{8FA7E49F-A458-4995-8461-BD4307497DD5}
+AppName=PhoneBox Clone
 AppVersion={#AppVersion}
-AppVerName=PhoneBox {#AppVersion}
-AppPublisher=PhoneBox
-AppPublisherURL=https://github.com/ersinkoc/phonebox
-AppSupportURL=https://github.com/ersinkoc/phonebox/issues
-AppUpdatesURL=https://github.com/ersinkoc/phonebox/releases
-DefaultDirName={localappdata}\PhoneBox\app
+AppVerName=PhoneBox Clone {#AppVersion}
+AppPublisher=PhoneBox Clone
+AppPublisherURL=https://github.com/Upsetrarre/unknown
+AppSupportURL=https://github.com/Upsetrarre/unknown/issues
+AppUpdatesURL=https://github.com/Upsetrarre/unknown/releases
+DefaultDirName={localappdata}\PhoneBox Clone\app
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -48,7 +48,7 @@ OutputDir={#OutDir}
 OutputBaseFilename=PhoneBox-{#AppVersion}-win-x64-setup
 SetupIconFile=..\..\agent\PhoneBox.Agent\phonebox.ico
 UninstallDisplayIcon={app}\PhoneBoxAgent.exe
-UninstallDisplayName=PhoneBox
+UninstallDisplayName=PhoneBox Clone
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -59,7 +59,7 @@ CloseApplications=no
 RestartApplications=no
 
 [Tasks]
-Name: "autostart"; Description: "Start PhoneBox with Windows"; Flags: unchecked
+Name: "autostart"; Description: "Start PhoneBox Clone with Windows"; Flags: unchecked
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; Flags: ignoreversion
@@ -70,17 +70,17 @@ Source: "{#SourceSqlite}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 ; the same shortcuts scripts\install.ps1 and the tray menu make, so they recognise each other
-Name: "{userprograms}\PhoneBox"; Filename: "{app}\PhoneBoxAgent.exe"; WorkingDir: "{app}"; Comment: "PhoneBox agent"
-Name: "{userstartup}\PhoneBox"; Filename: "{app}\PhoneBoxAgent.exe"; WorkingDir: "{app}"; Comment: "PhoneBox agent"; Tasks: autostart
+Name: "{userprograms}\PhoneBox Clone"; Filename: "{app}\PhoneBoxAgent.exe"; WorkingDir: "{app}"; Comment: "PhoneBox Clone agent"
+Name: "{userstartup}\PhoneBox Clone"; Filename: "{app}\PhoneBoxAgent.exe"; WorkingDir: "{app}"; Comment: "PhoneBox Clone agent"; Tasks: autostart
 
 [Run]
-Filename: "{app}\PhoneBoxAgent.exe"; WorkingDir: "{app}"; Description: "Start PhoneBox now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\PhoneBoxAgent.exe"; WorkingDir: "{app}"; Description: "Start PhoneBox Clone now"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; the whole app folder is ours: what the updater leaves behind (*.old, downloads) goes too
 Type: filesandordirs; Name: "{app}"
 ; also the Start-with-Windows shortcut the tray menu may have added after install
-Type: files; Name: "{userstartup}\PhoneBox.lnk"
+Type: files; Name: "{userstartup}\PhoneBox Clone.lnk"
 
 [Code]
 procedure StopAgent;
@@ -94,9 +94,9 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   // /DIR could point the app folder anywhere, and uninstalling deletes it: only the folder the agent updates itself in is accepted
-  if CompareText(ExpandConstant('{app}'), ExpandConstant('{localappdata}\PhoneBox\app')) <> 0 then
+  if CompareText(ExpandConstant('{app}'), ExpandConstant('{localappdata}\PhoneBox Clone\app')) <> 0 then
   begin
-    Result := 'PhoneBox installs only into ' + ExpandConstant('{localappdata}\PhoneBox\app') + ' (the folder it updates itself in).';
+    Result := 'PhoneBox Clone installs only into ' + ExpandConstant('{localappdata}\PhoneBox Clone\app') + ' (the folder it updates itself in).';
     Exit;
   end;
   StopAgent;
@@ -113,7 +113,7 @@ begin
   if (CurPageID = wpSelectTasks) and not AutostartPreselected and not WizardSilent then
   begin
     AutostartPreselected := True;
-    if FileExists(ExpandConstant('{userstartup}\PhoneBox.lnk')) then WizardSelectTasks('autostart');
+    if FileExists(ExpandConstant('{userstartup}\PhoneBox Clone.lnk')) then WizardSelectTasks('autostart');
   end;
 end;
 
@@ -131,7 +131,7 @@ var
   Shortcut: String;
   Tries: Integer;
 begin
-  Shortcut := ExpandConstant('{userstartup}\PhoneBox.lnk');
+  Shortcut := ExpandConstant('{userstartup}\PhoneBox Clone.lnk');
   Tries := 0;
   while FileExists(Shortcut) and not DeleteFile(Shortcut) and (Tries < 10) do
   begin

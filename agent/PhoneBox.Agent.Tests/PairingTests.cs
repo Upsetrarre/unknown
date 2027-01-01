@@ -129,15 +129,20 @@ public sealed class PairingTests
     }
 
     [Fact]
-    public void TheLinkKeepsEverythingInTheFragment()
+    public void TheCloneLinkKeepsEverythingInTheQuery()
     {
         var link = PairingCodes.Link("Desk PC & co", "ab12", 8766, ["192.168.1.10", "100.64.0.7"], "CODE_x-1");
         var uri = new Uri(link);
-        Assert.Equal("https", uri.Scheme);
-        Assert.Equal("ersinkoc.github.io", uri.Host);
-        Assert.Equal("/phonebox/pair/", uri.AbsolutePath);
-        Assert.Equal("", uri.Query); // nothing a web server would receive
-        Assert.Equal("#v=1&pc=Desk%20PC%20%26%20co&fp=ab12&port=8766&h=192.168.1.10,100.64.0.7&c=CODE_x-1", uri.Fragment);
+        Assert.Equal("phoneboxclone", uri.Scheme);
+        Assert.Equal("pair", uri.Host);
+        Assert.Equal("", uri.Fragment); // the clone link carries the fields in its query
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
+        Assert.Equal("1", query["v"].ToString());
+        Assert.Equal("Desk PC & co", query["pc"].ToString());
+        Assert.Equal("ab12", query["fp"].ToString());
+        Assert.Equal("8766", query["port"].ToString());
+        Assert.Equal("192.168.1.10,100.64.0.7", query["h"].ToString());
+        Assert.Equal("CODE_x-1", query["c"].ToString());
     }
 
     [Fact]

@@ -13,7 +13,7 @@ class UninstallTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='phonebox removal ') as directory:
             root = pathlib.Path(directory)
             home = root / 'home'
-            app = home / 'Library/Application Support/PhoneBox/app'
+            app = home / 'Library/Application Support/PhoneBox Clone/app'
             app.mkdir(parents=True)
             settings = app.parent / 'settings.json'
             settings.write_text('{}', encoding='utf-8')

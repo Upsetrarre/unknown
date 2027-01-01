@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   1. Publishes the agent to a temporary staging folder.
-  2. Stops a running agent and installs the staged build in %LOCALAPPDATA%\PhoneBox\app.
+  2. Stops a running agent and installs the staged build in %LOCALAPPDATA%\PhoneBox Clone\app.
   3. Optionally adds a Start-with-Windows shortcut.
   4. Optionally installs the panel APK on the connected phone: the newest of dist\ and the last build, rebuilt
      first when the app's sources are newer (or with -BuildApk).
@@ -23,7 +23,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 . (Join-Path $PSScriptRoot 'install-apk.ps1')
-$app = Join-Path $env:LOCALAPPDATA 'PhoneBox\app'
+$app = Join-Path $env:LOCALAPPDATA 'PhoneBox Clone\app'
 $exe = Join-Path $app 'PhoneBoxAgent.exe'
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw '.NET 10 SDK is required: winget install Microsoft.DotNet.SDK.10' }
@@ -59,10 +59,10 @@ if ($programs -and (Test-Path $programs)) {
     # a shortcut that cannot be written must not stop the script before the agent is started again
     try {
         $shell = New-Object -ComObject WScript.Shell
-        $lnk = $shell.CreateShortcut((Join-Path $programs 'PhoneBox.lnk'))
+        $lnk = $shell.CreateShortcut((Join-Path $programs 'PhoneBox Clone.lnk'))
         $lnk.TargetPath = $exe
         $lnk.WorkingDirectory = $app
-        $lnk.Description = 'PhoneBox agent'
+        $lnk.Description = 'PhoneBox Clone agent'
         $lnk.Save()
     } catch {
         Write-Warning "Could not create the Start Menu shortcut: $($_.Exception.Message)"
@@ -72,10 +72,10 @@ if ($programs -and (Test-Path $programs)) {
 if ($Autostart) {
     Write-Host '==> Adding Start-with-Windows shortcut'
     $shell = New-Object -ComObject WScript.Shell
-    $lnk = $shell.CreateShortcut((Join-Path $startup 'PhoneBox.lnk'))
+    $lnk = $shell.CreateShortcut((Join-Path $startup 'PhoneBox Clone.lnk'))
     $lnk.TargetPath = $exe
     $lnk.WorkingDirectory = $app
-    $lnk.Description = 'PhoneBox agent'
+    $lnk.Description = 'PhoneBox Clone agent'
     $lnk.Save()
 }
 
@@ -104,7 +104,7 @@ if (-not $launchError) {
         try { Invoke-RestMethod "$settingsUrl/api/info" -TimeoutSec 2 | Out-Null; $up = $true } catch { }
     }
     if ($up) { Write-Host "PhoneBox is running. Settings: $settingsUrl  (or the tray icon)" }
-    else { Write-Warning "The agent did not respond; see $env:LOCALAPPDATA\PhoneBox\agent.log" }
+    else { Write-Warning "The agent did not respond; see $env:LOCALAPPDATA\PhoneBox Clone\agent.log" }
 }
 
 if ($Apk) {
@@ -141,7 +141,7 @@ if ($Apk) {
     $target = @('-s', $Serial)
     $out = Install-PhoneBoxApk -Adb $adb -ApkPath $apkFile.FullName -Serial $Serial
     $out | Select-Object -Last 1
-    & $adb @target shell am start -n net.oxog.phonebox.deskpanel/.MainActivity | Out-Null
+    & $adb @target shell am start -n net.oxog.phonebox.deskpanel.clone/net.oxog.phonebox.deskpanel.MainActivity | Out-Null
 }
 
 # the agent could not be started (see above): the phone step ran, the install still failed

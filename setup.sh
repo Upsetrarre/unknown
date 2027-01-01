@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # PhoneBox setup for Linux and macOS: installs the latest release, everything it needs, and the phone app.
 #
-#   curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | bash -s -- --no-phone
+#   curl -fsSL https://raw.githubusercontent.com/Upsetrarre/unknown/main/setup.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Upsetrarre/unknown/main/setup.sh | bash -s -- --no-phone
 #
 # Run it as yourself, not with sudo: it asks for sudo only to install packages, and asks first.
 # Running it again updates PhoneBox or repairs the installation; settings are kept.
@@ -20,8 +20,8 @@
 #   --dry-run           download and check everything, show what would happen, change nothing
 set -euo pipefail
 
-repo="ersinkoc/phonebox"
-package="net.oxog.phonebox.deskpanel"
+repo="Upsetrarre/unknown"
+package="net.oxog.phonebox.deskpanel.clone"
 default_port=8765
 # browsers open no page on these (the Fetch Standard's bad ports), so the settings page could not be reached there
 browser_blocked_ports=" 1719 1720 1723 2049 3659 4045 4190 5060 5061 6000 6566 6665 6666 6667 6668 6669 6679 6697 10080 "
@@ -438,8 +438,8 @@ read_usb_install_policy() {
   "$app/PhoneBoxAgent" --print-install-dir --write-ignored-usb "$1" >/dev/null 2>&1 || return 1
   [ -f "$1" ] && return 0
   # Legacy agents cannot validate an existing configuration.
-  if [ "$os" = osx ]; then config="$HOME/Library/Application Support/PhoneBox/config.json"
-  else config="${XDG_CONFIG_HOME:-$HOME/.config}/PhoneBox/config.json"; fi
+  if [ "$os" = osx ]; then config="$HOME/Library/Application Support/PhoneBox Clone/config.json"
+  else config="${XDG_CONFIG_HOME:-$HOME/.config}/PhoneBox Clone/config.json"; fi
   if [ -e "$config" ] || [ -L "$config" ]; then return 1; fi
   : > "$1"
 }
@@ -518,7 +518,7 @@ install_phone_app() { # install_phone_app apk serial -> 0 when installed
     *) caution "The app could not be installed: $(printf '%s' "$out" | tr '\n' ' ')"; return 1 ;;
   esac
   ok 'PhoneBox app installed on the phone'
-  "$adb" -s "$device" shell am start -n "$package/.MainActivity" >/dev/null 2>&1 || true
+  "$adb" -s "$device" shell am start -n "$package/net.oxog.phonebox.deskpanel.MainActivity" >/dev/null 2>&1 || true
   return 0
 }
 
@@ -609,7 +609,7 @@ main() {
     die "this system cannot run the PhoneBox $rid build: $out"
   fi
   app="$(printf '%s\n' "$out" | tail -n1)"
-  case "$app" in /*/PhoneBox/app) ;; *) die "unexpected install folder from the agent: $app" ;; esac
+  case "$app" in /*/"PhoneBox Clone"/app) ;; *) die "unexpected install folder from the agent: $app" ;; esac
   local installed=""
   if [ -x "$app/PhoneBoxAgent" ]; then installed="present"; fi
   if [ -f "$app/PhoneBoxAgent.dll" ]; then

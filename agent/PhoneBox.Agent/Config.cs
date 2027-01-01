@@ -1066,9 +1066,9 @@ public sealed class LanConfig
 
 public sealed class UpdateConfig
 {
-    /// <summary>Install new GitHub releases automatically (phone app over USB, agent in place).</summary>
-    public bool Auto { get; set; } = true;
-    public string Repo { get; set; } = "ersinkoc/phonebox";
+    /// <summary>Install new GitHub releases automatically (phone app over USB, agent in place). Off in the clone: updates are disabled.</summary>
+    public bool Auto { get; set; } = false;
+    public string Repo { get; set; } = "Upsetrarre/unknown";
 }
 
 public sealed class ClaudeConfig
@@ -3173,7 +3173,9 @@ public sealed partial class ConfigStore(string path)
         c.Vibe.TimeoutSec = Math.Clamp(c.Vibe.TimeoutSec, 10, 3600);
         c.OpenCode.AlwaysCountdownSec = Math.Clamp(c.OpenCode.AlwaysCountdownSec, 0, 60);
         c.WorkBuddy.AlwaysCountdownSec = Math.Clamp(c.WorkBuddy.AlwaysCountdownSec, 0, 60);
-        if (string.IsNullOrWhiteSpace(c.Updates.Repo)) c.Updates.Repo = "ersinkoc/phonebox";
+        // Clone: the update loop is not hosted and the routes are guarded, so never let a saved switch re-enable it.
+        c.Updates.Auto = false;
+        if (string.IsNullOrWhiteSpace(c.Updates.Repo)) c.Updates.Repo = "Upsetrarre/unknown";
         c.Lan.Port = Math.Clamp(c.Lan.Port, 1024, 65535);
         c.Lan.ExtraHosts = Lan.NormalizeExtraHosts(c.Lan.ExtraHosts);
         c.Lan.BrowserHosts = PhoneBox.Agent.BrowserPanel.NormalizeHosts(c.Lan.BrowserHosts);

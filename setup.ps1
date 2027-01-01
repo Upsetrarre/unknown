@@ -5,17 +5,17 @@
 .DESCRIPTION
   Run it from a normal PowerShell window (not "Run as administrator"):
 
-    irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
+    irm https://raw.githubusercontent.com/Upsetrarre/unknown/main/setup.ps1 | iex
 
   With options:
 
-    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1))) -NoPhone
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Upsetrarre/unknown/main/setup.ps1))) -NoPhone
 
   What it does, asking first before anything outside the PhoneBox folders:
     1. Checks this PC (Windows 10/11 x64 or Windows 11 ARM64) and finds the latest PhoneBox release.
     2. Downloads the agent and checks its SHA-256 checksum (and its build provenance when the GitHub CLI is signed in).
     3. Installs adb (Android platform tools) when it is missing: with winget, or from Google's download.
-    4. Installs the agent to %LOCALAPPDATA%\PhoneBox\app. Settings in %APPDATA%\PhoneBox are kept.
+    4. Installs the agent to %LOCALAPPDATA%\PhoneBox Clone\app. Settings in %APPDATA%\PhoneBox Clone are kept.
     5. Adds a Start Menu shortcut, optionally starts PhoneBox with Windows, puts the app on a phone connected over USB, starts the agent and opens its settings.
 
   Running it again updates PhoneBox or repairs the installation.
@@ -58,8 +58,8 @@ param(
 # Checked here, not with [ValidateRange]: after "irm ... | iex" the parameter's default 0 fails the attribute before the script runs.
 if ($PSBoundParameters.ContainsKey('Port') -and ($Port -lt 1024 -or $Port -gt 65535)) { throw '-Port must be between 1024 and 65535.' }
 
-$Repo = 'ersinkoc/phonebox'
-$Package = 'net.oxog.phonebox.deskpanel'
+$Repo = 'Upsetrarre/unknown'
+$Package = 'net.oxog.phonebox.deskpanel.clone'
 $DefaultPort = 8765
 # browsers open no page on these (the Fetch Standard's bad ports), so the settings page could not be reached there
 $BrowserBlockedPorts = @(1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080)
@@ -222,7 +222,7 @@ function Get-PortInfo([string]$Agent, [string]$OutputPath, [int]$Wanted) {
     try { $probe = Invoke-Native $Agent $arguments } catch { return "$($_.Exception.Message)" }
     # every agent that ran prints its install folder last
     $last = "$($probe.Output | Select-Object -Last 1)"
-    if ($probe.Code -ne 0 -or $last -notmatch '[\\/]PhoneBox[\\/]app$') {
+    if ($probe.Code -ne 0 -or $last -notmatch '[\\/]PhoneBox Clone[\\/]app$') {
         if ($last) { return $last }
         return "exit code $($probe.Code)"
     }
@@ -313,7 +313,7 @@ function Get-UsbInstallPolicy([string]$Agent, [string]$OutputPath) {
             return [pscustomobject]@{ Ignored = @(Get-Content -LiteralPath $OutputPath -Encoding UTF8 -ErrorAction Stop) }
         }
         # Legacy agents cannot validate an existing configuration.
-        $config = Join-Path $env:APPDATA 'PhoneBox\config.json'
+        $config = Join-Path $env:APPDATA 'PhoneBox Clone\config.json'
         if (Test-Path -LiteralPath $config -ErrorAction Stop) { return $null }
     } catch { return $null }
     [pscustomobject]@{ Ignored = @() }
@@ -346,7 +346,7 @@ function Install-PhoneApp([string]$Adb, [string]$Apk, [string]$Device) {
         return $false
     }
     Write-Ok 'PhoneBox app installed on the phone'
-    [void](Invoke-Native $Adb @('-s', $Device, 'shell', 'am', 'start', '-n', "$Package/.MainActivity"))
+    [void](Invoke-Native $Adb @('-s', $Device, 'shell', 'am', 'start', '-n', "$Package/net.oxog.phonebox.deskpanel.MainActivity"))
     $true
 }
 
@@ -356,7 +356,7 @@ function Install-PhoneBox {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     Write-Host ''
-    Write-Host 'PhoneBox setup' -ForegroundColor Cyan
+    Write-Host 'PhoneBox Clone setup' -ForegroundColor Cyan
     if ($DryRun) { Write-Host 'Dry run: downloads and checks everything, changes nothing.' -ForegroundColor Yellow }
     if ($Port -in $BrowserBlockedPorts) { throw "-Port $Port is a port browsers refuse to open, so the settings page could not be reached there; choose another one." }
 
@@ -378,7 +378,7 @@ function Install-PhoneBox {
     if (Test-Path (Join-Path $scoop 'apps\phonebox')) {
         throw 'PhoneBox is installed with Scoop. Update it with "scoop update phonebox". To switch to this setup instead, run "scoop uninstall phonebox" first (your settings stay) and then setup again; two copies would fight over the same port.'
     }
-    $app = Join-Path $env:LOCALAPPDATA 'PhoneBox\app'
+    $app = Join-Path $env:LOCALAPPDATA 'PhoneBox Clone\app'
     $exe = Join-Path $app 'PhoneBoxAgent.exe'
     $installed = $null
     if (Test-Path $exe) { $installed = ("$((Get-Item $exe).VersionInfo.ProductVersion)" -split '\+')[0] }
@@ -499,7 +499,7 @@ function Install-PhoneBox {
         if ($DryRun) {
             Write-Step 'Dry run finished'
             if ($newPort) { Write-Info "Would save port $newPort for the settings page and the local API." }
-            Write-Info "Would stop the running agent and install PhoneBox $ver to $app (settings in $env:APPDATA\PhoneBox stay)."
+            Write-Info "Would stop the running agent and install PhoneBox $ver to $app (settings in $env:APPDATA\PhoneBox Clone stay)."
             Write-Info 'Would add a PhoneBox shortcut to the Start Menu.'
             if (-not $NoAutostart) { Write-Info 'Would ask to start PhoneBox with Windows.' }
             if (-not $NoPhone) { Write-Info 'Would offer to install the app on a phone connected over USB.' }
@@ -527,7 +527,7 @@ function Install-PhoneBox {
             throw "Installing failed and the previous version was put back: $($_.Exception.Message). Close PhoneBox (tray icon > Exit) and run setup again."
         }
         Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue
-        Write-Ok "PhoneBox $ver installed; settings are in $env:APPDATA\PhoneBox"
+        Write-Ok "PhoneBox $ver installed; settings are in $env:APPDATA\PhoneBox Clone"
         if ($newPort) {
             # saved by the new agent, now that the old one is stopped and cannot write its settings over it
             $saveError = Save-Port $exe $newPort
@@ -550,12 +550,12 @@ function Install-PhoneBox {
         if ($programs -and (Test-Path $programs)) {
             try {
                 $shell = New-Object -ComObject WScript.Shell
-                $startLink = $shell.CreateShortcut((Join-Path $programs 'PhoneBox.lnk'))
+                $startLink = $shell.CreateShortcut((Join-Path $programs 'PhoneBox Clone.lnk'))
                 $startLink.TargetPath = $exe
                 $startLink.WorkingDirectory = $app
                 $startLink.Description = 'PhoneBox agent'
                 $startLink.Save()
-                Write-Ok 'Added to the Start Menu (search "PhoneBox" to start it anytime)'
+                Write-Ok 'Added to the Start Menu (search "PhoneBox Clone" to start it anytime)'
             } catch {
                 Write-Caution "Could not create Start Menu shortcut: $($_.Exception.Message)"
             }
@@ -563,7 +563,7 @@ function Install-PhoneBox {
 
         $startup = [Environment]::GetFolderPath('Startup')
         Remove-Item (Join-Path $startup 'DeskAgent.lnk') -ErrorAction SilentlyContinue   # the pre-PhoneBox prototype
-        $shortcut = Join-Path $startup 'PhoneBox.lnk'
+        $shortcut = Join-Path $startup 'PhoneBox Clone.lnk'
         if ($NoAutostart) {
             if (Test-Path $shortcut) {
                 Remove-Item $shortcut -Force
@@ -650,7 +650,7 @@ function Install-PhoneBox {
             } elseif (-not (Test-Path $exe)) {
                 Write-Caution "PhoneBoxAgent.exe was removed, probably by an antivirus. See https://github.com/$Repo/issues/69."
             } else {
-                Write-Caution "The agent did not answer. Its log: $env:LOCALAPPDATA\PhoneBox\agent.log"
+                Write-Caution "The agent did not answer. Its log: $env:LOCALAPPDATA\PhoneBox Clone\agent.log"
                 if ($smartAppControl -eq 1) {
                     Write-Caution 'Smart App Control may have blocked it: see Windows Security > App & browser control, and the warning above.'
                 }
