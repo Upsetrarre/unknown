@@ -278,6 +278,10 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<HostFailure>());
 var app = builder.Build();
 StateParts.Log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PhoneBox.Agent.StateParts");
 DdcGuard.Log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PhoneBox.Agent.DdcGuard");
+// Clone: UpdateService's loop is not hosted, but package installs still need the same startup marker the package tests assert.
+if (PackageMarker.ManagedBy is { } packageManager)
+    app.Services.GetRequiredService<ILogger<UpdateService>>().LogInformation(
+        "installed by a package manager ({Manager}): it updates the agent, PhoneBox only the phone app", packageManager);
 
 // The first start of a version with trusted USB phones keeps the phones the agent already used, and, for a moment, those
 // on the cable now (see UsbTrust.Migrate); before any adb round can run

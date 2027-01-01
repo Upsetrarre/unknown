@@ -19,7 +19,7 @@ cask "phonebox" do
   uninstall launchctl: "net.oxog.phonebox.app",
             quit:      "net.oxog.phonebox.agent"
 
-  zap trash: "~/Library/Application Support/PhoneBox"
+  zap trash: "~/Library/Application Support/PhoneBox Clone"
 
   caveats <<~EOS
     PhoneBox is not notarized by Apple, so macOS blocks its first start.

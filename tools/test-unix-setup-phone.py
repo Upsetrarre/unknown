@@ -19,7 +19,7 @@ class SetupPhoneTests(unittest.TestCase):
         another program's; save: 'fail' to make --save-port refuse."""
         bin_dir = root / 'bin'
         bin_dir.mkdir()
-        agent = root / 'PhoneBox/app'
+        agent = root / 'PhoneBox Clone/app'
         archive = root / 'PhoneBoxAgent-0.0.1-linux-x64.zip'
         apk = root / 'PhoneBox-0.0.1.apk'
         apk.write_bytes(b'fixture APK')
@@ -156,7 +156,7 @@ exit 1''')
                        r'{"ignoredDevice\u0053erials":["fixture-phone"]}', '{'):
             with self.subTest(policy=policy), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
-                config = root / '.config/PhoneBox/config.json'
+                config = root / '.config/PhoneBox Clone/config.json'
                 config.parent.mkdir(parents=True)
                 config.write_text(policy, encoding='utf-8')
                 result = self.install('valid', root)

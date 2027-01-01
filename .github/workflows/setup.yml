@@ -37,8 +37,28 @@ jobs:
           $issues | Format-Table -AutoSize | Out-String -Width 200
           if ($issues) { throw "PSScriptAnalyzer: $($issues.Count) error(s)" }
 
+  # The clone's one-step installers download a published clone release. Until the fork publishes one, the real
+  # install jobs stay skipped; the lint job still runs shellcheck, PSScriptAnalyzer and the installer regressions.
+  release:
+    name: Published clone release
+    runs-on: ubuntu-latest
+    outputs:
+      exists: ${{ steps.check.outputs.exists }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
   windows:
     name: setup.ps1 (Windows PowerShell 5.1)
+    needs: release
+    if: needs.release.outputs.exists == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,8 +73,8 @@ jobs:
           $info = Invoke-RestMethod http://127.0.0.1:8765/api/info
           "version $($info.version), adb $($info.adb)"
           if (-not $info.adb) { throw 'setup did not install adb' }
-          if (-not (Test-Path "$env:LOCALAPPDATA\PhoneBox\app\PhoneBoxAgent.exe")) { throw 'agent not in the install folder' }
-          if (-not (Test-Path ([Environment]::GetFolderPath('Startup') + '\PhoneBox.lnk'))) { throw 'no Startup shortcut' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\PhoneBox Clone\app\PhoneBoxAgent.exe")) { throw 'agent not in the install folder' }
+          if (-not (Test-Path ([Environment]::GetFolderPath('Startup') + '\PhoneBox Clone.lnk'))) { throw 'no Startup shortcut' }
       - name: Second run replaces a running agent
         shell: powershell
         run: |
@@ -67,6 +87,8 @@ jobs:
 
   unix:
     name: setup.sh (${{ matrix.os }})
+    needs: release
+    if: needs.release.outputs.exists == 'true'
     strategy:
       fail-fast: false
       matrix:
