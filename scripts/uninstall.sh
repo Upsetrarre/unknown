@@ -22,7 +22,7 @@ if [ "$(uname -s)" = Darwin ]; then
   plist="$HOME/Library/LaunchAgents/net.oxog.phonebox.agent.plist"
   launchctl unload "$plist" 2>/dev/null || true
   rm -f "$plist" "$(dirname "$plist")/net.oxog.phonebox.app.plist"   # and PhoneBox.app's "Start at Login"
-  base="$HOME/Library/Application Support/PhoneBox"
+  base="$HOME/Library/Application Support/PhoneBox Clone"
   conf="$base"
 else
   if command -v systemctl >/dev/null; then
@@ -30,11 +30,11 @@ else
     rm -f "$HOME/.config/systemd/user/phonebox.service"
     systemctl --user daemon-reload 2>/dev/null || true
   fi
-  base="${XDG_DATA_HOME:-$HOME/.local/share}/PhoneBox"
-  conf="${XDG_CONFIG_HOME:-$HOME/.config}/PhoneBox"
+  base="${XDG_DATA_HOME:-$HOME/.local/share}/PhoneBox Clone"
+  conf="${XDG_CONFIG_HOME:-$HOME/.config}/PhoneBox Clone"
 fi
 pkill -x PhoneBoxAgent 2>/dev/null || true
 rm -rf "$base/app" "$base/updates"
 if [ "$purge" = 1 ]; then rm -rf "$base" "$conf"; fi
-if [ "$apk" = 1 ] && command -v adb >/dev/null; then adb uninstall net.oxog.phonebox.deskpanel || true; fi
+if [ "$apk" = 1 ] && command -v adb >/dev/null; then adb uninstall net.oxog.phonebox.deskpanel.clone || true; fi
 echo "PhoneBox removed."

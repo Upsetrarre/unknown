@@ -47,6 +47,8 @@ class AppUpdate(context: Context, private val link: AgentLink) {
 
     /** Starts the update unless one is running. Returns at once; the outcome arrives through [onState]. */
     fun start() {
+        // Clone build: updates come only from the clone's own releases; never fetch the upstream app's APK.
+        if (!UPDATES_ENABLED) return
         // a download in progress is not started twice, however long it takes; see [UpdateAttempts]
         val attempt = attempts.begin() ?: return
         try {
@@ -188,9 +190,11 @@ class AppUpdate(context: Context, private val link: AgentLink) {
         private const val APK_DIR = "app-update"
         private const val APK_NAME = "PhoneBox-update.apk"
         private const val APK_MIME = "application/vnd.android.package-archive"
-        internal const val FILE_PROVIDER_AUTHORITY = "net.oxog.phonebox.deskpanel.appupdate"
-        private const val ACTION_STATUS = "net.oxog.phonebox.deskpanel.APP_UPDATE_STATUS"
-        private const val EXTRA_ATTEMPT = "net.oxog.phonebox.deskpanel.APP_UPDATE_ATTEMPT"
+        /** Clone builds never update themselves from the upstream release APK. */
+        internal const val UPDATES_ENABLED = false
+        internal const val FILE_PROVIDER_AUTHORITY = "net.oxog.phonebox.deskpanel.clone.appupdate"
+        private const val ACTION_STATUS = "net.oxog.phonebox.deskpanel.clone.APP_UPDATE_STATUS"
+        private const val EXTRA_ATTEMPT = "net.oxog.phonebox.deskpanel.clone.APP_UPDATE_ATTEMPT"
         /** Per read: the agent answers at once (it never fetches from GitHub inside the request), and the APK is ~3 MB. */
         private const val READ_TIMEOUT_MS = 30_000
         /** The release APK is about 3 MB; a body far larger than any release is no APK of ours. */

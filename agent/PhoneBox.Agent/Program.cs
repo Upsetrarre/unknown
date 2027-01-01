@@ -228,7 +228,8 @@ if (OperatingSystem.IsWindows())
     builder.Services.AddSingleton<AdbReverse.ConsoleSession>(AdbReverse.AtConsole);
 AddMonitor<AdbReverse>(builder.Services);
 AddMonitor<SessionLockMonitor>(builder.Services);
-AddMonitor<UpdateService>(builder.Services);
+// Clone: registered for injection (settings status) but never hosted, so it never checks for upstream releases.
+builder.Services.AddSingleton<UpdateService>();
 AddMonitor<PrivacyMonitor>(builder.Services);
 AddMonitor<CalendarMonitor>(builder.Services);
 AddMonitor<DockerMonitor>(builder.Services);
@@ -277,6 +278,10 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<HostFailure>());
 var app = builder.Build();
 StateParts.Log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PhoneBox.Agent.StateParts");
 DdcGuard.Log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PhoneBox.Agent.DdcGuard");
+// Clone: UpdateService's loop is not hosted, but package installs still need the same startup marker the package tests assert.
+if (PackageMarker.ManagedBy is { } packageManager)
+    app.Services.GetRequiredService<ILogger<UpdateService>>().LogInformation(
+        "installed by a package manager ({Manager}): it updates the agent, PhoneBox only the phone app", packageManager);
 
 // The first start of a version with trusted USB phones keeps the phones the agent already used, and, for a moment, those
 // on the cable now (see UsbTrust.Migrate); before any adb round can run
@@ -564,7 +569,6 @@ app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
     var hosts = Lan.Addresses(lan.ExtraHosts);
     var fingerprint = Lan.Fingerprint(lanCert);
     var link = PairingCodes.Link(Environment.MachineName, fingerprint, lanCfg.Port, hosts, code);
-    var apk = $"https://github.com/ersinkoc/phonebox/releases/download/v{AppPaths.Version}/PhoneBox-{AppPaths.Version}.apk";
     return Results.Json(new
     {
         enabled = true,
@@ -577,8 +581,6 @@ app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
         check = PairingCodes.Check(fingerprint),
         link,
         qr = PairingCodes.Svg(link),
-        app = apk,
-        appQr = PairingCodes.Svg(apk),
     });
 });
 app.MapPost("/api/pair/cancel", (long attempt, PairingCodes codes) => { codes.Cancel(attempt); return Results.Ok(); });
@@ -650,29 +652,28 @@ app.MapGet("/api/lan", (ConfigStore cfg) => Results.Json(new
     localPortRestart = endpoint.FromArgument || cfg.Get().Port == Port ? (int?)null : cfg.Get().Port,
 }));
 
-app.MapGet("/api/update", (UpdateService upd, ConfigStore cfg, AdbReverse adb, HttpRequest req) =>
+app.MapGet("/api/update", (UpdateService upd, AdbReverse adb, HttpRequest req) =>
 {
     var status = upd.Status(!RequestGate.IsIosApp(req.Headers));
-    return Results.Json(new { status, auto = cfg.Get().Updates.Auto,
+    return Results.Json(new { status, auto = false,
         installed = UpdateService.CanUpdateAgent, managedBy = PackageMarker.ManagedBy,
-        adbConnected = adb.Connected, wifiApk = upd.CanSelfUpdateOverWifi(status.AppVersion) });
+        adbConnected = adb.Connected, wifiApk = false, disabled = true });
 });
 // Settings › General: install the phone app on a phone that does not have it yet (local only).
-app.MapPost("/api/phone/install", async (UpdateService upd) =>
-    await upd.InstallAppAsync() is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
+app.MapPost("/api/phone/install", () =>
+    Results.BadRequest(new { error = "Updates are disabled in PhoneBox Clone." }));
 // Settings › Phone connection › Wi-Fi ADB: pair with Wireless debugging and connect adb to it (local only, like the routes
 // around it: not on the phone's allow-lists)
 WifiAdb.Map(app);
 ScrcpyMirror.Map(app);
-app.MapPost("/api/update/check", async (UpdateService upd) => { await upd.CheckAsync(); return Results.Json(upd.Status()); });
+// Clone: updates are disabled; these routes stay for the settings page but never reach GitHub or install anything.
+app.MapPost("/api/update/check", (UpdateService upd) => Results.Json(upd.Status()));
 // Settings › Updates › See changelog (local only, like the other update routes: not on the phone's allow-lists)
-app.MapGet("/api/update/changelog", async (UpdateService upd, HttpRequest req, CancellationToken ct) =>
-    await upd.ChangelogAsync(!RequestGate.IsIosApp(req.Headers), ct) is { } changelog
-        ? Results.Json(changelog)
-        : Results.Json(new { error = "Could not read the release notes from GitHub." }, statusCode: StatusCodes.Status502BadGateway));
-app.MapPost("/api/update/apply", (UpdateService upd) => { _ = Task.Run(() => upd.ApplyAsync()); return Results.Accepted(); });
+app.MapGet("/api/update/changelog", () =>
+    Results.Json(new { error = "Updates are disabled in PhoneBox Clone." }, statusCode: StatusCodes.Status403Forbidden));
+app.MapPost("/api/update/apply", () => Results.StatusCode(StatusCodes.Status403Forbidden));
 // The phone app updating itself over the paired link (#1274); see UpdateService.PhoneApkResult.
-app.ForPhone("the phone app fetches its own update").MapGet("/api/app/apk", (HttpRequest req, UpdateService upd) => UpdateService.PhoneApkResult(req, upd));
+app.ForPhone("the phone app fetches its own update").MapGet("/api/app/apk", () => Results.NotFound());
 
 app.MapPost("/api/restart", (IHostApplicationLifetime life) =>
 {
@@ -1102,7 +1103,6 @@ app.ForPhone("webhook: the phone loads its layout again").MapPost("/api/refresh"
 // Bluetooth headset's call link
 object State(IServiceProvider sp, long? ev, bool includeAndroid = true, string? device = null, bool phoneMicCaptured = false)
 {
-    var upd = sp.GetRequiredService<UpdateService>();
     var push = sp.GetRequiredService<PushStore>();
     // Take one snapshot per frame and keep each potentially blocking read guarded (#2139).
     var cfgStore = sp.GetRequiredService<ConfigStore>();
@@ -1116,7 +1116,7 @@ object State(IServiceProvider sp, long? ev, bool includeAndroid = true, string? 
     {
         // the parts that call into Windows, a sound server or another lock go through StateParts: one that never returns is
         // left out of later frames instead of stopping every stream (#2139)
-        update = StateParts.Read("update", () => upd.Status(includeAndroid) is { } u && (includeAndroid && upd.AnyAppUpdate) is var app && (app || u.AgentUpdate) ? new { latest = u.Latest, app, agent = u.AgentUpdate, wifiApk = includeAndroid && upd.WifiApk } : null),
+        update = (object?)null, // Clone: updates are disabled
         ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
         utcOffset = zoneNow.Minutes, // for the panel's times of day, when they follow this computer's time zone (#2272)
         utcOffsetNext = zoneNow.Next, // and when the clocks change next, for an event after that

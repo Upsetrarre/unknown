@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
   Installs PhoneBox-<version>-win-x64-setup.exe silently, checks the result, runs the installed agent, upgrades over it and
-  uninstalls. It changes the current user's real PhoneBox install (%LOCALAPPDATA%\PhoneBox\app), so it is for CI runners and
-  throwaway machines. Settings (%APPDATA%\PhoneBox) are not touched.
+  uninstalls. It changes the current user's real PhoneBox install (%LOCALAPPDATA%\PhoneBox Clone\app), so it is for CI runners and
+  throwaway machines. Settings (%APPDATA%\PhoneBox Clone) are not touched.
 #>
 param(
     [Parameter(Mandatory)][string]$Setup,
@@ -11,11 +11,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $setup = (Resolve-Path -LiteralPath $Setup).Path
-$app = Join-Path $env:LOCALAPPDATA 'PhoneBox\app'
+$app = Join-Path $env:LOCALAPPDATA 'PhoneBox Clone\app'
 $exe = Join-Path $app 'PhoneBoxAgent.exe'
-$programs = Join-Path ([Environment]::GetFolderPath('Programs')) 'PhoneBox.lnk'
-$startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'PhoneBox.lnk'
-$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{F4854D0A-0000-4AB6-A333-D4E0280DCB74}_is1'
+$programs = Join-Path ([Environment]::GetFolderPath('Programs')) 'PhoneBox Clone.lnk'
+$startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'PhoneBox Clone.lnk'
+$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8FA7E49F-A458-4995-8461-BD4307497DD5}_is1'
 
 function Assert([bool]$ok, [string]$what) { if (-not $ok) { throw "FAILED: $what" } ; Write-Host "ok  $what" }
 function Install([string]$tasks, [string]$switch = 'TASKS') {
@@ -28,7 +28,7 @@ function Install([string]$tasks, [string]$switch = 'TASKS') {
 
 Get-Process PhoneBoxAgent -ErrorAction SilentlyContinue | Stop-Process -Force
 Install 'autostart'
-Assert (Test-Path -LiteralPath $exe) 'PhoneBoxAgent.exe is in %LOCALAPPDATA%\PhoneBox\app'
+Assert (Test-Path -LiteralPath $exe) 'PhoneBoxAgent.exe is in %LOCALAPPDATA%\PhoneBox Clone\app'
 Assert (Test-Path -LiteralPath (Join-Path $app 'THIRD-PARTY-NOTICES.txt')) 'the third-party notices are installed'
 Assert (Test-Path -LiteralPath (Join-Path $app 'e_sqlite3.dll')) 'SQLite''s native library is installed next to the agent'
 Assert (Test-Path -LiteralPath $programs) 'the Start Menu shortcut exists'

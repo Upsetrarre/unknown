@@ -72,6 +72,13 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-4.14.1-${{ runner.os }}
+      - name: Clone signing key
+        env:
+          KEYSTORE: ${{ secrets.PHONEBOX_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          fi
       - name: Check Android API compatibility and build debug APK
         working-directory: android
         run: |
@@ -79,6 +86,21 @@ jobs:
           # one retry: the first run may still hit a network error while it downloads the Robolectric runtime
           ./gradlew lintDebug assembleDebug testDebugUnitTest --no-daemon --console=plain \
             || ./gradlew lintDebug assembleDebug testDebugUnitTest --no-daemon --console=plain
+      # The clone ships the GitHub release APK (applicationId .clone), signed with the clone key from repository
+      # secrets. Without the secrets (fork PRs) Gradle falls back to the debug key; the path is still the release APK.
+      - name: Build the clone release APK
+        working-directory: android
+        env:
+          PHONEBOX_STORE_FILE: ${{ runner.temp }}/release.keystore
+          PHONEBOX_STORE_PASSWORD: ${{ secrets.PHONEBOX_STORE_PASSWORD }}
+          PHONEBOX_KEY_ALIAS: ${{ secrets.PHONEBOX_KEY_ALIAS }}
+          PHONEBOX_KEY_PASSWORD: ${{ secrets.PHONEBOX_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleGithubRelease --no-daemon --console=plain
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
       # as release.yml builds it, but signed with the debug key: the shrunk build is made nowhere else before a release
       - name: The Google Play bundle
         working-directory: android
@@ -91,7 +113,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: phonebox-apk
-          path: android/app/build/outputs/apk/github/debug/app-github-debug.apk
+          path: android/app/build/outputs/apk/github/release/app-github-release.apk
 
   ui-shards:
     name: UI tests (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
